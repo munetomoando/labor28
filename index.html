@@ -452,6 +452,7 @@ View(df)      # データを表の形で見る</textarea></div>
         </tbody>
       </table>
     </div>
+    <div class="note"><span class="label">NA は「値がない」という印</span>再就職が確認できなかった人には、再就職日も賃金もない。そこで、値の代わりに <code>NA</code> が入っている。<b>0とは違う</b>ので注意しよう。賃金を0とすると「賃金が0円だった」という意味になり、平均などの計算を誤ってしまう。なお、よく似た <code>NaN</code> は「計算の答えが数にならない」（例えば <code>0 / 0</code>）という印だが、ブラウザ版Rでは、環境によって <code>NA</code> が <code>NaN</code> と表示されることがある。このデータでは、どちらも「値がない」と読めばよい。</div>
   </section>
 
   <!-- 4 -->
@@ -1077,6 +1078,21 @@ local({
     cat("\003（ブラウザ版）", paste(pkgs, collapse = ", "), " を使える状態にしました。RStudioでは、ここでダウンロードとインストールが行われます\n", sep = "")
     invisible(NULL)
   }
+  # Safari 系のブラウザでは、read_csv() で読んだ数値・日付の NA が NaN に変わることがあるので、NA に戻す
+  e$lec_fix_na <- function() {
+    for (nm in ls(globalenv())) {
+      d <- get(nm, envir = globalenv())
+      if (!is.data.frame(d)) next
+      changed <- FALSE
+      for (j in seq_along(d)) {
+        if (!is.double(d[[j]])) next
+        bad <- is.nan(unclass(d[[j]]))
+        if (any(bad)) { v <- d[[j]]; v[bad] <- NA; d[[j]] <- v; changed <- TRUE }
+      }
+      if (changed) assign(nm, d, envir = globalenv())
+    }
+    invisible(NULL)
+  }
   e$lec_run <- function(code) {
     exprs <- tryCatch(parse(text = code, keep.source = TRUE), error = function(err) err)
     if (inherits(exprs, "error")) {
@@ -1104,6 +1120,7 @@ local({
       ok <- tryCatch({
         r <- withVisible(eval(exprs[[i]], globalenv()))
         if (r$visible) print(r$value)
+        if (any(grepl("read_csv", src, fixed = TRUE))) lec_fix_na()
         TRUE
       }, error = function(err) {
         cl <- conditionCall(err)
@@ -1133,6 +1150,7 @@ local({
     n <- nrow(d)
     d <- utils::head(d, 1000)
     m <- as.matrix(format(d))
+    m[is.na(d)] <- "NA"
     m[] <- gsub("[\t\n]", " ", trimws(m))
     paste(c(paste(v$title, n, ncol(d), sep = "\t"),
             paste(c("", names(d)), collapse = "\t"),
@@ -3276,6 +3294,7 @@ function runCode(code, needs, plot, pre = []) {
         const need = await w.evalRString(`isTRUE(${p.need}) |> as.character()`);
         if (need === 'TRUE') {
           await w.evalRVoid(p.code);
+          if (p.code.includes('read_csv')) await w.evalRVoid('lec_fix_na()');
           notes.push(`（前提として ${p.label} を実行しました）`);
         }
       }
