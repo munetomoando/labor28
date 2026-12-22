@@ -519,7 +519,27 @@ model</textarea></div>
         </tbody>
       </table>
     </div>
-    <div class="prose"><p>期限が近づくほど留保賃金が下がり、受け入れ確率が上がる。努力の量は毎月同じでも、再就職は期限に向けて増えていくのである。</p></div>
+    <div class="prose"><p>留保賃金が下がっていく様子を、折れ線グラフで見てみよう。<code>pivot_longer()</code> は、横に並んだ2つの列（留保賃金と受け入れ確率）を縦に積み重ね、色分けして描けるようにする関数である。</p></div>
+    <div class="code" data-where="Rのコード" data-needs="tidyverse" data-pre="model theme" data-plot="760x460"><textarea rows="17"># 留保賃金と受け入れ確率を縦に積み重ねる
+model_long <- model |>
+  pivot_longer(c(留保賃金, 受け入れ確率), names_to = "種類", values_to = "値")
+
+ggplot(model_long, aes(x = month, y = 値, color = 種類)) +
+  geom_line(linewidth = 1.2) +
+  geom_point(size = 3) +
+  geom_text(data = filter(model_long, 種類 == "留保賃金"),   # 留保賃金の値を点の上に書く
+            aes(label = round(値, 3)), vjust = -1, show.legend = FALSE) +
+  scale_x_continuous(breaks = 1:6) +
+  scale_y_continuous(limits = c(0, 1.05), breaks = seq(0, 1, 0.25)) +
+  scale_color_manual(values = c("留保賃金" = "#2747d6", "受け入れ確率" = "#c98a00")) +
+  labs(title = "期限が近づくと、留保賃金は下がっていく",
+       subtitle = "6か月目が最後のチャンス",
+       x = "失業からの月数", y = "賃金（0〜1）／確率", color = "") +
+  theme(legend.position = "bottom")   # 凡例を図の下に置く</textarea></div>
+    <div class="prose">
+      <p>留保賃金（青）は、最初の数か月は少しずつ、<b>期限が近づくほど急に下がる</b>。1か月目は、断ってもまだ5回チャンスがあるので、高い賃金を待つ余裕がある。残りのチャンスが減るほど待つ価値が小さくなり、最後の月には、どんな賃金でも受け入れる（留保賃金は0）。</p>
+      <p>それと対称的に、受け入れ確率（黄）は期限に向けて上がっていく。努力の量は毎月同じでも、再就職は期限に向けて増えていくのである。</p>
+    </div>
 
     <h3>データと比べる</h3>
     <div class="prose"><p>モデルの受け入れ確率にあたるのは、「その月の初めにまだ仕事を探している人のうち、その月に再就職した人の割合」（<b>就職率</b>）である。人数ではなく割合で見るのは、月が進むほど、探している人の数そのものが減っていくからである。</p></div>
@@ -3359,7 +3379,7 @@ function hintFor(t) {
   let m;
   if ((m = /could not find function ["“]([^"”]+)["”]/.exec(t))) {
     let s = `関数「${m[1]}」が見つかりません。綴り（大文字・小文字も区別されます）を確認し、その関数を含むパッケージを library() で読み込んだか確認しましょう。`;
-    if (/^(ggplot|%>%|read_csv|mutate|summarise|group_by|filter|pivot_wider|glimpse|aes|tibble|map_dfr|pull|count|select|bind_rows|transmute|distinct|if_else)$/.test(m[1])) s += ' この関数は tidyverse に入っています。library(tidyverse) を先に実行しましょう。';
+    if (/^(ggplot|%>%|read_csv|mutate|summarise|group_by|filter|pivot_wider|glimpse|aes|tibble|map_dfr|pull|count|select|bind_rows|transmute|distinct|if_else|pivot_longer|case_when)$/.test(m[1])) s += ' この関数は tidyverse に入っています。library(tidyverse) を先に実行しましょう。';
     if (/^(Surv|survfit|coxph)$/.test(m[1])) s += ' この関数は survival に入っています。library(survival) を先に実行しましょう。';
     return s;
   }
@@ -3371,7 +3391,7 @@ function hintFor(t) {
     if (m[1] === 'df_re') s += ' 「7.」の df_re を作るコードを先に実行しましょう。';
     if (/^(stayed6|timing)$/.test(m[1])) s += ' 「7.」の df_re を作るコードを先に実行しましょう。';
     if (/^(w1|w2|w3|cox0|cox1|q1|w_months|m_speed|m_speed2)$/.test(m[1])) s += ` ${m[1]} を推定するコードを先に実行しましょう。`;
-    if (/^(hazard0|compare|fit_km|s|km|V|df_show|stay_by_month|stay_by_timing|via_speed|same_speed)$/.test(m[1])) s += ` ${m[1]} を作る行（同じコードの上の方）を先に実行しましょう。`;
+    if (/^(hazard0|compare|model_long|fit_km|s|km|V|df_show|stay_by_month|stay_by_timing|via_speed|same_speed)$/.test(m[1])) s += ` ${m[1]} を作る行（同じコードの上の方）を先に実行しましょう。`;
     return s;
   }
   if (/object of type 'closure' is not subsettable|applied to an object of class "function"|must be a data frame.*function|data.*function/.test(t))
